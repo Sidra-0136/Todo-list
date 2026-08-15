@@ -1,18 +1,23 @@
-function TodoStats() {
+function TodoStats({ tasks }) {
+  const totalTasks = tasks.length;
 
-return(
-<section className="todo-stats">
-    <div className="total">
+  const completedTasks = tasks.filter(
+    (task) => task.completed
+  ).length;
+
+  return (
+    <div className="todo-stats">
+      <div className="total">
         <p>Total Tasks</p>
-        <h3>0</h3>
-    </div>
-    <div className="completed">
-        <p>Completed Tasks</p>
-        <h3>0</h3>
-    </div>
-</section>
-);
+        <h3>{totalTasks}</h3>
+      </div>
 
+      <div className="completed">
+        <p>Completed</p>
+        <h3>{completedTasks}</h3>
+      </div>
+    </div>
+  );
 }
 
 export default TodoStats;

@@ -81,19 +81,101 @@ function App() {
   };
 
   // Toggle task completion
-  const toggleTask = (id) => {
-    setTasks(
-      tasks.map((task) =>
-        task.id === id
-          ? { ...task, completed: !task.completed }
-          : task
-      )
-    );
-  };
+  const toggleTask = async (id) => {
+  const task = tasks.find((task) => task.id === id);
+
+  if (!task) return;
+
+  const newCompleted = !task.completed;
+
+  const { error } = await myDatabase
+    .from("todos")
+    .update({ completed: newCompleted })
+    .eq("id", id)
+    .eq("user_id", currentUser.user.id);
+
+  if (error) {
+    console.error("Error updating task:", error);
+    alert("Could not update task.");
+    return;
+  }
+
+  setTasks((currentTasks) =>
+    currentTasks.map((task) =>
+      task.id === id
+        ? { ...task, completed: newCompleted }
+        : task
+    )
+  );
+};
+
+const deleteTask = async (id) => {
+  const { error } = await myDatabase
+    .from("todos")
+    .delete()
+    .eq("id", id)
+    .eq("user_id", currentUser.user.id);
+
+  if (error) {
+    console.error("Error deleting task:", error);
+    alert("Could not delete task.");
+    return;
+  }
+
+  setTasks((currentTasks) =>
+    currentTasks.filter((task) => task.id !== id)
+  );
+};
+
+const editTask = async (id) => {
+  const task = tasks.find((task) => task.id === id);
+
+  if (!task) return;
+
+  const newTitle = prompt("Edit your task:", task.title);
+
+  if (newTitle === null) return;
+
+  const cleanTitle = newTitle.trim();
+
+  if (!cleanTitle) {
+    alert("Please enter a task.");
+    return;
+  }
+
+  const { error } = await myDatabase
+    .from("todos")
+    .update({ title: cleanTitle })
+    .eq("id", id)
+    .eq("user_id", currentUser.user.id);
+
+  if (error) {
+    console.error("Error editing task:", error);
+    alert("Could not edit task.");
+    return;
+  }
+
+  setTasks((currentTasks) =>
+    currentTasks.map((task) =>
+      task.id === id
+        ? { ...task, title: cleanTitle }
+        : task
+    )
+  );
+};
+
+const handleLogout = async () => {
+  const { error } = await myDatabase.auth.signOut();
+
+  if (error) {
+    console.error("Error logging out:", error);
+    alert("Could not log out.");
+  }
+};
 
   return (
     <div className="app">
-      <Header />
+      <Header onLogout={handleLogout} currentUser={currentUser} />
 
       {!currentUser ? (
         <Auth />
@@ -101,13 +183,15 @@ function App() {
         <main className="main-content">
           <TodoForm onAddTask={addTask} />
 
-          <TodoStats />
+          <TodoStats tasks={tasks} />
 
           {tasks.map((task) => (
             <TodoItem
               key={task.id}
               task={task}
               onToggle={toggleTask}
+              onEdit={editTask}
+              onDelete={deleteTask}
             />
           ))}
         </main>
